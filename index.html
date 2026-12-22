@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAM-Heat Dubai</title>
+  <meta name="description" content="Mapping Dubai's changing urban heat hotspots from satellite data, 2019 to 2025.">
+  <link rel="icon" href="assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#map-view">SAM-Heat Dubai</a>
+    <nav aria-label="Sections">
+      <a href="#model">Model</a>
+      <a href="#surfaces">Surfaces</a>
+      <a href="#places">Places</a>
+      <a href="#method">Method</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="workspace" id="map-view">
+      <aside class="panel">
+        <h1>Dubai’s changing heat hotspots</h1>
+        <p>Surface temperature from summer 2019 and summer 2025, and how much of the pattern colour imagery can reveal.</p>
+        <div class="layers" id="layers" role="group" aria-label="Map layer"></div>
+        <div class="detail" aria-live="polite">
+          <p id="layer-description"></p>
+          <div class="segmented" id="reference" role="group" aria-label="Compare hotspots with">
+            <button type="button" data-reference="Local">Surroundings</button>
+            <button type="button" data-reference="City">Whole city</button>
+          </div>
+          <div id="legend"></div>
+        </div>
+        <label class="field">
+          <span>Go to</span>
+          <select id="place-select"></select>
+        </label>
+      </aside>
+
+      <div class="map" id="map">
+        <canvas id="map-canvas" aria-label="Map of Dubai. Values for main districts are listed under Places."></canvas>
+        <div class="zoom">
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        </div>
+        <input class="swipe" id="swipe" type="range" min="0" max="100" value="50" aria-label="Compare the two years">
+        <div class="tooltip" id="tooltip" hidden></div>
+      </div>
+    </div>
+
+    <section id="model">
+      <h2>Colour alone finds much of the daytime pattern</h2>
+      <p class="intro">A gradient boosting baseline marks the 2025 hotspots in 5 km blocks it has never seen. This is the score SAM-Heat needs to beat.</p>
+      <div class="columns">
+        <figure>
+          <figcaption>F1 score by model input</figcaption>
+          <div id="chart-tests"></div>
+          <p class="note">Lines show the range across five test groups.</p>
+        </figure>
+        <figure>
+          <figcaption>Temperature variation explained by RGB</figcaption>
+          <div id="chart-explained"></div>
+          <p class="note">Day and night compared on the same 1 km cells.</p>
+        </figure>
+      </div>
+    </section>
+
+    <section id="surfaces">
+      <h2>Desert is hottest by day, the city by night</h2>
+      <p class="intro" id="development"></p>
+      <div class="columns">
+        <figure>
+          <figcaption>Day surface temperature, 2025</figcaption>
+          <div id="chart-day"></div>
+        </figure>
+        <figure>
+          <figcaption>Night surface temperature, 2025</figcaption>
+          <div id="chart-night"></div>
+        </figure>
+        <figure>
+          <figcaption>2019 hotspots that faded by 2025</figcaption>
+          <div id="chart-faded"></div>
+        </figure>
+        <figure>
+          <figcaption>Other areas that became hotspots</figcaption>
+          <div id="chart-emerged"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="places">
+      <h2>Places</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2" scope="col">District</th>
+              <th colspan="2" scope="colgroup">Day, °C</th>
+              <th colspan="2" scope="colgroup">Night, °C</th>
+              <th colspan="2" scope="colgroup">Hotspot area</th>
+              <th colspan="2" scope="colgroup">Built-up area</th>
+            </tr>
+            <tr>
+              <th scope="col">2019</th><th scope="col">2025</th>
+              <th scope="col">2019</th><th scope="col">2025</th>
+              <th scope="col">2019</th><th scope="col">2025</th>
+              <th scope="col">2019</th><th scope="col">2023</th>
+            </tr>
+          </thead>
+          <tbody id="places-table"></tbody>
+        </table>
+      </div>
+      <p class="note">Averages within 1 km of each centre. Night uses the nearest 1 km cell.</p>
+    </section>
+
+    <section id="method">
+      <h2>Method and limits</h2>
+      <dl>
+        <div><dt>Status</dt><dd>Baseline only. The Segment Anything Model is the next stage and is not used here.</dd></div>
+        <div><dt>Day</dt><dd>Median of six matching Landsat 8 passes per summer, about 10:45 am, on a 90 m grid. The thermal sensor resolves about 100 m.</dd></div>
+        <div><dt>Night</dt><dd>Aqua MODIS, about 2:30 am, June to August, 1 km. ECOSTRESS at about 70 m is planned.</dd></div>
+        <div><dt>Hotspots</dt><dd>Getis-Ord Gi* over 450 m at the 99% level. Surroundings are 3 km across. Nearby readings are related, so the area flagged is generous.</dd></div>
+        <div><dt>Change</dt><dd id="weather"></dd></div>
+        <div><dt>Surfaces</dt><dd>Esri land cover for 2019 and 2023, the latest available. Green space comes from Landsat NDVI.</dd></div>
+        <div><dt>Colour</dt><dd>Haze correction leaves yellow patches in Deira and Al Quoz, which may affect the model there.</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>Data: USGS Landsat 8 Collection 2, NASA MYD11A2 v6.1 via ORNL DAAC, Esri and Impact Observatory land cover via Microsoft Planetary Computer.</p>
+    <p>Student research prototype.</p>
+  </footer>
+
+  <script src="data/dashboard.js"></script>
+  <script src="assets/js/layers.js"></script>
+  <script src="assets/js/map.js"></script>
+  <script src="assets/js/charts.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
