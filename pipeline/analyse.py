@@ -12,7 +12,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestRegress
 from sklearn.metrics import cohen_kappa_score, f1_score, jaccard_score, r2_score
 from sklearn.model_selection import GroupKFold, KFold
 
-from config import CRS, DAY, FINE, LAND_COVER_YEARS, LANDSAT_DATES, LEFT, NIGHT, PLACES, TOP, YEARS
+from config import CRS, DAY, FINE, LAND_COVER_YEARS, LANDSAT_DATES, LEFT, MARGIN, NIGHT, PLACES, TOP, YEARS
 
 RGB = ("red", "green", "blue")
 INFRARED = ("nir08", "swir16")
@@ -60,6 +60,17 @@ def load_summer(cache, year):
     observed = np.isfinite(temperatures).sum(axis=0)
     temperature = np.where(observed >= 3, np.nanmedian(temperatures, axis=0), np.nan)
     return temperature, {band: np.nanmedian(stack, axis=0) for band, stack in bands.items()}
+
+
+def load_photo(cache, year):
+    stacks = {band: [] for band in RGB}
+    for date in LANDSAT_DATES:
+        scene = np.load(cache / f"photo_{year}-{date}.npz")
+        cloudy = (scene["qa_pixel"] & CLOUD_BITS) > 0
+        for band, stack in stacks.items():
+            values = scene[band]
+            stack.append(np.where(cloudy | (values == 0), np.nan, values * 2.75e-5 - 0.2).astype("float32"))
+    return {band: np.nanmedian(stack, axis=0) for band, stack in stacks.items()}
 
 
 def load_night(cache, year):
@@ -349,6 +360,7 @@ def main():
     statistics = {
         "width": land.shape[1],
         "height": land.shape[0],
+        "margin": MARGIN // DAY,
         "nightWidth": land_night.shape[1],
         "nightHeight": land_night.shape[0],
         "cityChange": {
@@ -377,7 +389,7 @@ def main():
         layers[f"day{year}"] = encode_temperature(np.where(land, day[year], np.nan), 30, 0.15)
         layers[f"night{year}"] = encode_temperature(np.where(land_night, night[year], np.nan), 20, 0.1)
         layers[f"surface{year}"] = encode_surface(shares[cover_year], ndvi[year], land)
-        save_photo(bands[year], site / "assets" / "images" / f"landsat-{year}.jpg")
+        save_photo(load_photo(cache, year), site / "assets" / "images" / f"landsat-{year}.jpg")
 
     encoded = {name: base64.b64encode(layer.tobytes()).decode() for name, layer in layers.items()}
     (site / "data" / "dashboard.js").write_text(

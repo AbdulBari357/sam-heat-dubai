@@ -13,12 +13,13 @@ from rasterio.transform import from_origin
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import reproject
 
-from config import BOUNDS, CRS, FINE, LAND_COVER_YEARS, LANDSAT_DATES, NIGHT, YEARS, grid
+from config import BOUNDS, CRS, FINE, LAND_COVER_YEARS, LANDSAT_DATES, MARGIN, NIGHT, YEARS, grid
 
 PLANETARY = "https://planetarycomputer.microsoft.com/api"
 LANDSAT = "landsat-c2-l2"
 LAND_COVER = "io-lulc-annual-v02"
 LANDSAT_BANDS = ("lwir11", "qa_pixel", "red", "green", "blue", "nir08", "swir16")
+PHOTO_BANDS = ("qa_pixel", "red", "green", "blue")
 
 MODIS = (
     "https://modis.ornl.gov/rst/api/v1/MYD11A2/subset?latitude=25.16&longitude={longitude}"
@@ -58,8 +59,8 @@ def search(collection, period, query=None):
     return request_json(f"{PLANETARY}/stac/v1/search", body)["features"]
 
 
-def read_band(url, resampling):
-    transform, width, height = grid(FINE)
+def read_band(url, resampling, margin=0):
+    transform, width, height = grid(FINE, margin)
 
     def read():
         with rasterio.open(url) as source, WarpedVRT(
@@ -70,13 +71,14 @@ def read_band(url, resampling):
     return retry(read)
 
 
-def save_landsat(path, item, token):
+def save_landsat(path, item, token, names, margin):
     bands = {
         band: read_band(
             f"{item['assets'][band]['href']}?{token}",
             Resampling.nearest if band == "qa_pixel" else Resampling.bilinear,
+            margin,
         )
-        for band in LANDSAT_BANDS
+        for band in names
     }
     np.savez_compressed(path, **bands)
 
@@ -122,8 +124,9 @@ def plan(cache):
         for scene in scenes:
             date = scene["properties"]["datetime"][5:10]
             if scene["properties"]["landsat:wrs_row"] == "043" and date in LANDSAT_DATES:
-                path = cache / f"landsat_{year}-{date}.npz"
-                tasks.append((save_landsat, path, scene, tokens[LANDSAT]))
+                for name, bands, margin in (("landsat", LANDSAT_BANDS, 0), ("photo", PHOTO_BANDS, MARGIN)):
+                    path = cache / f"{name}_{year}-{date}.npz"
+                    tasks.append((save_landsat, path, scene, tokens[LANDSAT], bands, margin))
         for index, longitude in enumerate(MODIS_LONGITUDES):
             tasks.append((save_night, cache / f"night_{year}_{index}.npz", year, longitude))
     for item in search(LAND_COVER, "2019-01-01/2023-12-31"):

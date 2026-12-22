@@ -9,6 +9,7 @@ LANDSAT_DATES = ("06-01", "06-17", "07-03", "07-19", "08-04", "09-05")
 BOUNDS = (55.10, 25.00, 55.45, 25.32)
 CRS = "EPSG:32640"
 FINE, DAY, NIGHT = 30, 90, 990
+MARGIN = 24 * NIGHT
 
 _left, _bottom, _right, _top = transform_bounds("EPSG:4326", CRS, *BOUNDS)
 LEFT = np.floor(_left / NIGHT) * NIGHT
@@ -31,5 +32,6 @@ PLACES = {
 }
 
 
-def grid(cell):
-    return from_origin(LEFT, TOP, cell, cell), WIDTH // cell, HEIGHT // cell
+def grid(cell, margin=0):
+    transform = from_origin(LEFT - margin, TOP, cell, cell)
+    return transform, (WIDTH + 2 * margin) // cell, HEIGHT // cell

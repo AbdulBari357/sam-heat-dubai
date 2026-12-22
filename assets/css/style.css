@@ -101,9 +101,9 @@ select {
 
 .workspace {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: clamp(300px, 26vw, 340px) minmax(0, 1fr);
   height: calc(100vh - var(--topbar));
-  min-height: 640px;
+  height: calc(100svh - var(--topbar));
 }
 
 .panel {
@@ -114,14 +114,14 @@ select {
   overflow-y: auto;
 }
 
-.panel > p,
+.summary,
 .detail {
   color: var(--muted);
   font-size: 15px;
   line-height: 1.5;
 }
 
-.panel h1 + p {
+.summary {
   margin-top: -18px;
 }
 
@@ -235,7 +235,8 @@ select {
 }
 
 .map canvas {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   cursor: grab;
@@ -265,6 +266,12 @@ select {
 
 .zoom button:hover {
   background: var(--wash);
+}
+
+.zoom button:disabled {
+  background: var(--wash);
+  color: var(--neutral);
+  cursor: default;
 }
 
 .swipe {
@@ -484,7 +491,10 @@ thead tr:first-child th[rowspan] {
 
 th:first-child:not(thead tr:last-child th),
 td:first-child {
+  position: sticky;
+  left: 0;
   padding-left: 0;
+  background: var(--surface);
   text-align: left;
 }
 
@@ -536,32 +546,134 @@ footer p {
   max-width: 78ch;
 }
 
-@media (max-width: 860px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
+@media (max-height: 800px) {
+  .panel {
+    gap: 14px;
+    padding: 18px 20px;
   }
 
-  .map {
-    height: 72vh;
+  .panel h1 {
+    font-size: 22px;
+  }
+
+  .summary {
+    margin-top: -14px;
+    font-size: 14px;
   }
 
   .layers {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    margin: 0 -20px;
   }
 
+  .layers button {
+    padding: 8px 4px 8px 20px;
+    font-size: 14px;
+  }
+
+  .detail {
+    gap: 12px;
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 640px) and (min-aspect-ratio: 6/5) {
+  .summary {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 6/5), (max-width: 640px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .panel {
+    display: contents;
+  }
+
+  .panel h1,
+  .summary,
+  .detail,
+  .field {
+    margin: 0 20px;
+  }
+
+  .panel h1 {
+    margin-top: 20px;
+  }
+
+  .summary {
+    margin-top: 6px;
+  }
+
+  .layers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 14px 0 0;
+  }
+
+  .layers button {
+    padding: 10px 4px 10px 20px;
+    font-size: 15px;
+  }
+
+  .map {
+    order: 1;
+    width: 100%;
+    max-height: 76vh;
+    max-height: 76svh;
+    aspect-ratio: 1;
+  }
+
+  .detail {
+    order: 2;
+    margin-top: 18px;
+  }
+
+  .field {
+    order: 3;
+    margin-top: 18px;
+  }
+}
+
+@media (max-width: 860px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    gap: 12px;
+    padding: 0 20px;
+  }
+
+  .topbar nav {
+    gap: 14px;
+    font-size: 14px;
+  }
+
+  .brand span {
+    display: none;
+  }
 
   .chart-row {
-    grid-template-columns: 124px minmax(0, 1fr) 44px;
+    grid-template-columns: 116px minmax(0, 1fr) 44px;
     gap: 12px;
   }
 
   .chart-ends {
-    margin: 0 56px 0 136px;
+    margin: 0 56px 0 128px;
+  }
+
+  th,
+  td {
+    padding: 10px 8px;
+    font-size: 14px;
   }
 
   dl div {
@@ -570,14 +682,18 @@ footer p {
   }
 }
 
-@media (max-width: 560px) {
-  .topbar nav {
-    gap: 14px;
-    font-size: 14px;
+@media (max-width: 400px) {
+  .topbar {
+    padding: 0 14px;
   }
 
-  .topbar nav a:nth-child(-n + 2) {
-    display: none;
+  .topbar nav {
+    gap: 9px;
+    font-size: 13px;
+  }
+
+  .brand {
+    font-size: 15px;
   }
 }
 

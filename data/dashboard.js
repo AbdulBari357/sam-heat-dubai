@@ -1,6 +1,7 @@
 const STATISTICS = {
   "width": 407,
   "height": 418,
+  "margin": 264,
   "nightWidth": 37,
   "nightHeight": 38,
   "cityChange": {

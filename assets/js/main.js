@@ -5,6 +5,8 @@ const map = new HeatMap({
   canvas: byId("map-canvas"),
   swipe: byId("swipe"),
   tooltip: byId("tooltip"),
+  zoomIn: byId("zoom-in"),
+  zoomOut: byId("zoom-out"),
 });
 
 function markPressed(container, attribute, value) {
@@ -88,8 +90,6 @@ byId("reference").addEventListener("click", ({ target }) => {
 });
 
 byId("place-select").addEventListener("change", ({ target }) => selectPlace(target.value));
-byId("zoom-in").addEventListener("click", () => map.zoomBy(1.6));
-byId("zoom-out").addEventListener("click", () => map.zoomBy(1 / 1.6));
 
 byId("places-table").addEventListener("click", ({ target }) => {
   if (!target.dataset.place) return;
